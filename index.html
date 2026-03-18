@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ねっとの大冒険 - キラー見た目戻し版</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #333; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: sans-serif; }
+        canvas { background: #87CEEB; border: 4px solid #fff; box-shadow: 0 0 20px rgba(0,0,0,0.5); z-index: 1; }
+        .ui { position: absolute; top: 20px; left: 20px; color: white; font-size: 20px; pointer-events: none; text-shadow: 1px 1px 2px #000; z-index: 10; display: none; }
+        
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none; justify-content: center; align-items: center; z-index: 100;
+        }
+
+        .panel {
+            width: 550px; background: white; border: 5px solid #000;
+            display: flex; flex-direction: column; padding: 20px; box-sizing: border-box;
+            box-shadow: 0 0 50px rgba(255,255,255,0.2);
+        }
+
+        #tos-text { flex-grow: 1; border: 1px solid #ccc; overflow-y: scroll; padding: 10px; font-size: 13px; background: #f9f9f9; margin-bottom: 15px; line-height: 1.6; height: 200px; }
+        #question-panel-inner { text-align: center; position: relative; display: flex; flex-direction: column; }
+        .reason-list { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        
+        #close-btn { position: absolute; top: -10px; left: -10px; font-size: 24px; cursor: pointer; font-weight: bold; color: #333; background: white; border-radius: 50%; width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; border: 2px solid #000;}
+        #close-btn:hover { color: red; background: #eee; }
+
+        #ad-pop {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 320px; height: 220px; background: #ffeb3b; border: 5px solid #f44336;
+            z-index: 150; display: none; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: 10px 10px 0px rgba(0,0,0,0.5); animation: flash 0.3s infinite;
+        }
+        @keyframes flash { 0% { outline: 5px solid transparent; } 50% { outline: 5px solid yellow; } 100% { outline: 5px solid transparent; } }
+        #ad-close { position: absolute; top: 0; right: 0; width: 35px; height: 35px; background: #ccc; border-left: 3px solid #000; border-bottom: 3px solid #000; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 20px; }
+
+        .btn { padding: 10px 30px; cursor: pointer; border: 2px solid #000; font-weight: bold; font-size: 16px; background: #eee; text-align: center; }
+        .btn:hover { background: #ddd; }
+        #agree-btn { background: #ffaaaa; }
+        #disagree-btn { background: #aaaaff; }
+
+        #death-flash {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: red; display: none; justify-content: center; align-items: center;
+            color: white; font-size: 80px; font-weight: bold; z-index: 200;
+        }
+
+        #result-panel-inner { text-align: center; background: #ffeb3b; border-color: #fbc02d; display: flex; flex-direction: column;}
+    </style>
+</head>
+<body>
+    <div class="ui">DEATHS: <span id="deathCount">0</span></div>
+    <div id="death-flash">GAME OVER</div>
+
+    <div id="tos-overlay" class="overlay">
+        <div class="panel">
+            <h3>利用規約への同意</h3>
+            <div id="tos-text">
+                第1条（目的）<br>
+                本ゲーム「ねっとの大冒険」をプレイするにあたり、以下の内容をすべて受け入れるものとします。<br><br>
+                第2条（免責）<br>
+                ・本ゲームは「同意する」を押した者に対して一切の慈悲を与えません。<br>
+                第3条（秘密保持）<br>
+                この先の罠の内容を他人に漏らしてはなりません。
+            </div>
+            <div style="display: flex; justify-content: space-around;">
+                <div id="agree-btn" class="btn">同意する</div>
+                <div id="disagree-btn" class="btn">同意しない</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="question-overlay" class="overlay">
+        <div id="question-panel-inner" class="panel">
+            <div id="close-btn">×</div>
+            <h2 style="color: red; margin: 0;">なぜ「同意しない」を押したのだ！</h2>
+            <p>理由を答えなさい。正直に言えば許すかもしれません。</p>
+            <div class="reason-list">
+                <div class="btn reason-btn">怖かったから</div>
+                <div class="btn reason-btn">なんとなく</div>
+                <div class="btn reason-btn">ボタンがそこにあったから</div>
+                <div class="btn reason-btn">戻る</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-overlay" class="overlay">
+        <div id="result-panel-inner" class="panel">
+            <h1 style="color: #e91e63; font-size: 40px; margin: 0;">🌟 GAME CLEAR!! 🌟</h1>
+            <p style="font-size: 20px; margin: 20px 0;">あなたの最終結果</p>
+            <div style="font-size: 32px; font-weight: bold; color: #000; border: 3px dashed #000; padding: 20px; margin-bottom: 20px;">
+                DEATHS: <span id="finalDeath">0</span>
+            </div>
+            <div id="retry-btn" class="btn" onclick="location.reload()">タイトルに戻る</div>
+        </div>
+    </div>
+
+    <div id="ad-pop" onclick="triggerDeathTrap()">
+        <div id="ad-close" onclick="event.stopPropagation(); triggerDeathTrap();">×</div>
+        <p style="color:red; font-weight:bold; font-size:22px; margin: 5px;">【超・朗報】</p>
+        <p style="font-size:16px; text-align:center; margin: 5px;">おめでとうございます！<br>あなたは100万人目の<br>クリア達成者です！</p>
+        <div class="btn" style="background:#4caf50; color:white; margin-top: 10px;">豪華賞品を受け取る</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const deathElement = document.getElementById("deathCount");
+const tosOverlay = document.getElementById("tos-overlay");
+const questionOverlay = document.getElementById("question-overlay");
+const resultOverlay = document.getElementById("result-overlay");
+const adPop = document.getElementById("ad-pop");
+const deathFlash = document.getElementById("death-flash");
+
+canvas.width = 800; canvas.height = 400;
+
+const playerImg = new Image(); playerImg.src = 'net.png';
+let playerImgLoaded = false; playerImg.onload = () => { playerImgLoaded = true; };
+
+const kImg = new Image(); kImg.src = 'k.png';
+let kImgLoaded = false; kImg.onload = () => { kImgLoaded = true; };
+
+const gravity = 0.6; const friction = 0.8;
+let deaths = 0; let gameState = "title"; let cameraX = 0; let frameCount = 0;
+let titleTimer = 0; let titleKiller = null;
+let player = { x: 50, y: 250, w: 60, h: 60, velX: 0, velY: 0, jumping: false, facing: "right" };
+let keys = {}; let platforms = [], traps = [], enemies = [], clouds = [];
+let fakeGoal = { x: 1450, y: 150, w: 10, h: 200, triggered: false, velY: 0 };
+let realGoal = { x: 3000, y: 250, w: 60, h: 100 };
+
+function triggerDeathTrap() {
+    deaths++; deathElement.innerText = deaths;
+    tosOverlay.style.display = "none";
+    questionOverlay.style.display = "none";
+    adPop.style.display = "none";
+    deathFlash.style.display = "flex";
+    titleTimer = 0; titleKiller = null;
+    setTimeout(() => {
+        deathFlash.style.display = "none";
+        gameState = "title";
+    }, 1500);
+}
+
+document.getElementById("agree-btn").onclick = (e) => { e.stopPropagation(); triggerDeathTrap(); };
+document.getElementById("disagree-btn").onclick = (e) => { e.stopPropagation(); tosOverlay.style.display = "none"; questionOverlay.style.display = "flex"; };
+document.querySelectorAll(".reason-btn").forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); triggerDeathTrap(); };
+});
+document.getElementById("close-btn").onclick = (e) => {
+    e.stopPropagation();
+    questionOverlay.style.display = "none";
+    startGame();
+};
+
+function startGame() { 
+    gameState = "playing"; 
+    titleTimer = 0; titleKiller = null;
+    initStage(); 
+}
+
+function initStage() {
+    cameraX = 0; player.x = 50; player.y = 250; player.velX = 0; player.velY = 0;
+    adPop.style.display = "none";
+    gameState = "playing";
+    clouds = [{ x: 150, y: 100, w: 80, h: 40 }, { x: 450, y: 80,  w: 100, h: 50 }, { x: 900, y: 120, w: 100, h: 40 }];
+    platforms = [
+        { x: 0, y: 350, w: 400, h: 50 }, { x: 500, y: 350, w: 200, h: 50 }, 
+        { x: 400, y: 220, w: 50, h: 20 }, { x: 850, y: 350, w: 100, h: 50 },
+        { x: 1100, y: 250, w: 150, h: 30 }, { x: 1300, y: 350, w: 300, h: 50 }, 
+        { x: 1800, y: 350, w: 200, h: 50 }, { x: 2100, y: 280, w: 100, h: 30 },
+        { x: 2350, y: 200, w: 100, h: 30 }, { x: 2600, y: 350, w: 500, h: 50 }, 
+        { x: 3100, y: 0, w: 100, h: 400 }    
+    ];
+    traps = [
+        { x: 250, y: 200, w: 40, h: 40, active: false, type: 'hidden' },
+        { x: 700, y: 350, w: 150, h: 50, type: 'fall', triggered: false, velY: 0 },
+        { x: 1000, y: 350, w: 100, h: 50, type: 'fall', triggered: false, velY: 0 },
+        { x: 1700, y: 350, w: 100, h: 50, type: 'fall', triggered: false, velY: 0 },
+        { x: 2000, y: 350, w: 100, h: 50, type: 'fall', triggered: false, velY: 0 },
+        { x: 2500, y: 350, w: 100, h: 50, type: 'fall', triggered: false, velY: 0 }
+    ];
+    enemies = [
+        { x: 600, y: 305, w: 45, h: 45, velX: -2, type: 'normal' },
+        { x: 1500, y: 305, w: 45, h: 45, velX: -3, type: 'normal' }
+    ];
+    fakeGoal = { x: 1450, y: 150, w: 10, h: 200, triggered: false, velY: 0 };
+    realGoal = { x: 3000, y: 250, w: 60, h: 100 };
+}
+
+window.onkeydown = e => {
+    if (gameState === "title") { titleTimer = 0; gameState = "tos"; tosOverlay.style.display = "flex"; }
+    keys[e.code] = true;
+    if (e.code === "ArrowRight") player.facing = "right";
+    if (e.code === "ArrowLeft") player.facing = "left";
+};
+window.onkeyup = e => keys[e.code] = false;
+canvas.onmousedown = () => { if (gameState === "title") { titleTimer = 0; gameState = "tos"; tosOverlay.style.display = "flex"; } };
+
+function isCenterInside(centerObj, targetRect) {
+    const centerX = centerObj.x + centerObj.w / 2;
+    const centerY = centerObj.y + centerObj.h / 2;
+    return centerX > targetRect.x && centerX < targetRect.x + targetRect.w &&
+           centerY > targetRect.y && centerY < targetRect.y + targetRect.h;
+}
+
+function update() {
+    frameCount++;
+    if (gameState === "title") { 
+        titleTimer++;
+        if (titleTimer > 600 && !titleKiller) {
+            titleKiller = { x: 850, y: 190, w: 75, h: 60, velX: -8, type: 'killer' };
+        }
+        if (titleKiller) {
+            titleKiller.x += titleKiller.velX;
+            let titlePlayer = { x: canvas.width/2 - 30, y: 180 + Math.sin(frameCount * 0.1) * 10, w: 60, h: 60 };
+            if (isCenterInside(titleKiller, titlePlayer)) triggerDeathTrap();
+        }
+        drawTitle(); requestAnimationFrame(update); return; 
+    }
+    if (gameState === "tos") { requestAnimationFrame(update); return; }
+    if (gameState === "clear") return;
+
+    if (keys["ArrowRight"]) player.velX < 5 && player.velX++;
+    if (keys["ArrowLeft"]) player.velX > -5 && player.velX--;
+    if (keys["Space"] && !player.jumping) { player.jumping = true; player.velY = -14; }
+    player.velX *= friction; player.velY += gravity; player.x += player.velX; player.y += player.velY;
+    if (player.x > cameraX + 400) cameraX = player.x - 400;
+
+    if (adPop.style.display === "flex") {
+        if (player.x > 2400 && player.x < 2420 && player.y > 100) { player.x = 2400; player.velX = 0; }
+    }
+
+    if (gameState === "win_sequence") {
+        fakeGoal.velY -= 0.1; fakeGoal.y += fakeGoal.velY;
+        if (fakeGoal.y < -400) gameState = "playing";
+    }
+
+    checkCollisions();
+    draw();
+    requestAnimationFrame(update);
+}
+
+function checkCollisions() {
+    player.jumping = true;
+    [...platforms, ...traps].forEach(rect => {
+        if (rect.type === 'hidden' && !rect.active) {
+            if (player.x < rect.x + rect.w && player.x + player.w > rect.x && player.y <= rect.y + rect.h && player.y > rect.y + rect.h - 10 && player.velY < 0) {
+                rect.active = true; player.velY = 2;
+            }
+            return;
+        }
+        if (rectIntersect(player, rect)) {
+            if (player.velY > 0 && player.y + player.h < rect.y + 20) {
+                player.y = rect.y - player.h; player.jumping = false; player.velY = 0;
+                if (rect.type === 'fall') rect.triggered = true;
+            } else if (player.velY < 0 && player.y > rect.y + rect.h - 20) {
+                player.y = rect.y + rect.h; player.velY = 0;
+            } else if (player.velX > 0 && player.x + player.w < rect.x + 20) {
+                player.x = rect.x - player.w; player.velX = 0;
+            } else if (player.velX < 0 && player.x > rect.x + rect.w - 20) {
+                player.x = rect.x + rect.w; player.velX = 0;
+            }
+        }
+    });
+
+    traps.forEach(t => { if (t.triggered) { t.velY += 0.5; t.y += t.velY; } });
+    enemies.forEach(en => { 
+        en.x += en.velX; 
+        if (isCenterInside(en, player)) triggerDeathTrap(); 
+    });
+
+    if (gameState === "playing" && !fakeGoal.triggered && rectIntersect(player, fakeGoal)) {
+        fakeGoal.triggered = true; gameState = "win_sequence"; fakeGoal.velY = -2;
+        adPop.style.display = "flex";
+        setTimeout(() => { if(gameState !== "title") enemies.push({ x: cameraX + 850, y: 310, w: 60, h: 45, velX: -15, type: 'killer' }); }, 300);
+    }
+
+    if (player.x > 2800 && realGoal && rectIntersect(player, realGoal)) {
+        gameState = "clear";
+        adPop.style.display = "none";
+        document.getElementById("finalDeath").innerText = deaths;
+        resultOverlay.style.display = "flex";
+    }
+
+    if (player.y > canvas.height || player.x < cameraX - 100) triggerDeathTrap();
+}
+
+function rectIntersect(r1, r2) { return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y; }
+
+function drawTitle() {
+    ctx.fillStyle = "#87CEEB"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = "center"; ctx.fillStyle = "#FFF"; ctx.font = "bold 60px sans-serif";
+    ctx.fillText("ねっとの大冒険", canvas.width/2, 150);
+    ctx.font = "24px sans-serif";
+    if (Math.floor(frameCount / 30) % 2 === 0) ctx.fillText("PRESS ANY KEY", canvas.width/2, 280);
+    if (playerImgLoaded) ctx.drawImage(playerImg, canvas.width/2 - 30, 180 + Math.sin(frameCount * 0.1) * 10, 60, 60);
+    if (titleKiller) {
+        // タイトルのキラーは常に黒い塊
+        ctx.fillStyle = "#000";
+        ctx.fillRect(titleKiller.x, titleKiller.y, titleKiller.w, titleKiller.h);
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); ctx.translate(-cameraX, 0);
+    clouds.forEach(c => {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.beginPath(); ctx.arc(c.x + 20, c.y + 20, 20, 0, Math.PI*2); ctx.arc(c.x + 50, c.y + 20, 25, 0, Math.PI*2); ctx.arc(c.x + 80, c.y + 20, 20, 0, Math.PI*2); ctx.fill();
+    });
+    platforms.forEach(p => { ctx.fillStyle = "#8B4513"; ctx.fillRect(p.x, p.y, p.w, p.h); });
+    traps.forEach(t => { if (t.type === 'hidden' && !t.active) return; ctx.fillStyle = t.type === 'fall' ? "#8B4513" : "#FFD700"; ctx.fillRect(t.x, t.y, t.w, t.h); });
+    
+    enemies.forEach(en => {
+        // タイプがkillerの場合は黒い塊、それ以外(normal)はk.png
+        if (en.type === 'killer') {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(en.x, en.y, en.w, en.h);
+        } else if (kImgLoaded) {
+            ctx.drawImage(kImg, en.x, en.y, en.w, en.h);
+        } else {
+            ctx.fillStyle = "#f00";
+            ctx.fillRect(en.x, en.y, en.w, en.h);
+        }
+    });
+    
+    ctx.fillStyle = "#666"; ctx.fillRect(fakeGoal.x, fakeGoal.y, fakeGoal.w, fakeGoal.h);
+    ctx.fillStyle = "#fff"; ctx.fillRect(fakeGoal.x - 25, fakeGoal.y, 25, 20);
+    ctx.fillStyle = "#555"; ctx.fillRect(realGoal.x, realGoal.y, realGoal.w, realGoal.h);
+    ctx.fillStyle = "#000"; ctx.fillRect(realGoal.x + 15, realGoal.y + 50, 30, 50);
+    ctx.save();
+    if (player.facing === "left") { ctx.translate(player.x + player.w, player.y); ctx.scale(-1, 1); ctx.drawImage(playerImgLoaded ? playerImg : new Image(), 0, 0, player.w, player.h); }
+    else { if (playerImgLoaded) ctx.drawImage(playerImg, player.x, player.y, player.w, player.h); }
+    ctx.restore(); ctx.restore();
+}
+
+update();
+</script>
+</body>
+</html>
